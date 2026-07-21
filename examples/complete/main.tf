@@ -13,6 +13,15 @@ locals {
   anomaly_name = "cmalert-${var.short}-${var.loc}-${terraform.workspace}-002"
   start_date   = formatdate("YYYY-MM-01'T'00:00:00Z", timestamp())
 
+  # Cost export, view, and scheduled action names are letters and numbers only (Azure rejects
+  # dashes there), so they use the convention's no-dash form.
+  export_sub_name = "cmexport${var.short}${var.loc}${terraform.workspace}001"
+  export_rg_name  = "cmexport${var.short}${var.loc}${terraform.workspace}002"
+  export_ba_name  = "cmexport${var.short}${var.loc}${terraform.workspace}003"
+  view_sub_name   = "cmview${var.short}${var.loc}${terraform.workspace}001"
+  view_rg_name    = "cmview${var.short}${var.loc}${terraform.workspace}002"
+  sa_name         = "cmsa${var.short}${var.loc}${terraform.workspace}001"
+
   # Exports must start in the future when created; give the start a two day margin and run for a year.
   export_container = "cost-exports"
   export_sa_name   = "st${var.short}${var.loc}cm${substr(sha1(data.azurerm_subscription.current.subscription_id), 0, 8)}"
@@ -142,7 +151,7 @@ module "cost_management" {
   }
 
   subscription_exports = {
-    "cmexportsub001" = {
+    (local.export_sub_name) = {
       subscription_id              = data.azurerm_subscription.current.id
       storage_container_id         = azurerm_storage_container.exports.id
       recurrence_period_start_date = local.export_start
@@ -152,7 +161,7 @@ module "cost_management" {
   }
 
   resource_group_exports = {
-    "cmexportrg001" = {
+    (local.export_rg_name) = {
       resource_group_id            = module.rg.ids[local.rg_name]
       storage_container_id         = azurerm_storage_container.exports.id
       root_folder_path             = "rg-exports"
@@ -164,7 +173,7 @@ module "cost_management" {
   }
 
   billing_account_exports = var.billing_account_id == null ? {} : {
-    "cmexportba001" = {
+    (local.export_ba_name) = {
       billing_account_id           = var.billing_account_id
       storage_container_id         = azurerm_storage_container.exports.id
       recurrence_period_start_date = local.export_start
@@ -173,7 +182,7 @@ module "cost_management" {
   }
 
   subscription_views = {
-    "cmviewsub001" = {
+    (local.view_sub_name) = {
       subscription_id = data.azurerm_subscription.current.id
       display_name    = "Monthly cost by service"
       chart_type      = "StackedColumn"
@@ -189,7 +198,7 @@ module "cost_management" {
   }
 
   resource_group_views = {
-    "cmviewrg001" = {
+    (local.view_rg_name) = {
       resource_group_id = module.rg.ids[local.rg_name]
       display_name      = "Resource group daily cost"
       chart_type        = "Line"
@@ -200,8 +209,8 @@ module "cost_management" {
   }
 
   cost_management_scheduled_actions = {
-    "cmsasub001" = {
-      subscription_view_key = "cmviewsub001"
+    (local.sa_name) = {
+      subscription_view_key = local.view_sub_name
       display_name          = "Monthly cost report"
       email_address_sender  = "platform@example.com"
       email_addresses       = ["platform@example.com"]

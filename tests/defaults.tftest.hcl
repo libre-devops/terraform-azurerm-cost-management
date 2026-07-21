@@ -140,7 +140,7 @@ run "creates_exports_views_and_scheduled_action" {
 
   variables {
     subscription_exports = {
-      "cmexportsub001" = {
+      "cmexportldoukstst001" = {
         subscription_id              = "/subscriptions/00000000-0000-0000-0000-000000000000"
         storage_container_id         = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-ldo-uks-tst-001/providers/Microsoft.Storage/storageAccounts/stldoukstst001/blobServices/default/containers/cost-exports"
         recurrence_period_start_date = "2026-08-01T00:00:00Z"
@@ -148,7 +148,7 @@ run "creates_exports_views_and_scheduled_action" {
       }
     }
     resource_group_exports = {
-      "cmexportrg001" = {
+      "cmexportldoukstst002" = {
         resource_group_id            = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-ldo-uks-tst-001"
         storage_container_id         = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-ldo-uks-tst-001/providers/Microsoft.Storage/storageAccounts/stldoukstst001/blobServices/default/containers/cost-exports"
         recurrence_period_start_date = "2026-08-01T00:00:00Z"
@@ -159,7 +159,7 @@ run "creates_exports_views_and_scheduled_action" {
       }
     }
     billing_account_exports = {
-      "cmexportba001" = {
+      "cmexportldoukstst003" = {
         billing_account_id           = "/providers/Microsoft.Billing/billingAccounts/12345678"
         storage_container_id         = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-ldo-uks-tst-001/providers/Microsoft.Storage/storageAccounts/stldoukstst001/blobServices/default/containers/cost-exports"
         recurrence_period_start_date = "2026-08-01T00:00:00Z"
@@ -167,7 +167,7 @@ run "creates_exports_views_and_scheduled_action" {
       }
     }
     subscription_views = {
-      "cmviewsub001" = {
+      "cmviewldoukstst001" = {
         subscription_id = "/subscriptions/00000000-0000-0000-0000-000000000000"
         display_name    = "Monthly service cost"
         dataset = {
@@ -179,14 +179,14 @@ run "creates_exports_views_and_scheduled_action" {
       }
     }
     resource_group_views = {
-      "cmviewrg001" = {
+      "cmviewldoukstst002" = {
         resource_group_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-ldo-uks-tst-001"
         display_name      = "Resource group cost"
       }
     }
     cost_management_scheduled_actions = {
-      "cmsasub001" = {
-        subscription_view_key = "cmviewsub001"
+      "cmsaldoukstst001" = {
+        subscription_view_key = "cmviewldoukstst001"
         display_name          = "Monthly cost email"
         email_address_sender  = "platform@example.com"
         email_addresses       = ["finops@example.com"]
@@ -203,12 +203,12 @@ run "creates_exports_views_and_scheduled_action" {
   }
 
   assert {
-    condition     = azurerm_subscription_cost_management_export.this["cmexportsub001"].recurrence_type == "Monthly" && azurerm_subscription_cost_management_export.this["cmexportsub001"].file_format == "Csv"
+    condition     = azurerm_subscription_cost_management_export.this["cmexportldoukstst001"].recurrence_type == "Monthly" && azurerm_subscription_cost_management_export.this["cmexportldoukstst001"].file_format == "Csv"
     error_message = "Export recurrence and file format should default to Monthly Csv."
   }
 
   assert {
-    condition     = one(azurerm_subscription_cost_management_view.this["cmviewsub001"].dataset).aggregation == toset([{ name = "totalCost", column_name = "Cost" }])
+    condition     = one(azurerm_subscription_cost_management_view.this["cmviewldoukstst001"].dataset).aggregation == toset([{ name = "totalCost", column_name = "Cost" }])
     error_message = "The view should default to a totalCost aggregation of the Cost column."
   }
 
@@ -218,7 +218,7 @@ run "creates_exports_views_and_scheduled_action" {
   }
 
   assert {
-    condition     = azurerm_cost_management_scheduled_action.this["cmsasub001"].frequency == "Monthly"
+    condition     = azurerm_cost_management_scheduled_action.this["cmsaldoukstst001"].frequency == "Monthly"
     error_message = "Scheduled action frequency should default to Monthly."
   }
 }
@@ -389,7 +389,7 @@ run "rejects_scheduled_action_with_start_after_end" {
   variables {
     cost_management_scheduled_actions = {
       "bad" = {
-        view_id              = "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.CostManagement/views/cmviewsub001"
+        view_id              = "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.CostManagement/views/cmviewldoukstst001"
         display_name         = "Backwards dates"
         email_address_sender = "platform@example.com"
         email_addresses      = ["finops@example.com"]
