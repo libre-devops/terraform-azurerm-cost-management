@@ -192,8 +192,14 @@ module "cost_management" {
         groupings   = [{ type = "Dimension", name = "ServiceName" }]
         sortings    = [{ direction = "Descending", name = "Cost" }]
       }
-      kpis   = [{ type = "Budget" }, { type = "Forecast" }]
-      pivots = [{ type = "Dimension", name = "ServiceName" }, { type = "Dimension", name = "ResourceGroupName" }]
+      kpis = [{ type = "Budget" }, { type = "Forecast" }]
+      # Azure requires exactly three pivots on a non-Table view (the module defaults them when
+      # omitted, as the resource group view below demonstrates).
+      pivots = [
+        { type = "Dimension", name = "ServiceName" },
+        { type = "Dimension", name = "ResourceGroupName" },
+        { type = "Dimension", name = "ResourceLocation" },
+      ]
     }
   }
 

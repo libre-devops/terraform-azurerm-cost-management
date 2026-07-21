@@ -174,8 +174,12 @@ run "creates_exports_views_and_scheduled_action" {
           granularity = "Monthly"
           groupings   = [{ type = "Dimension", name = "ServiceName" }]
         }
-        kpis   = [{ type = "Forecast" }]
-        pivots = [{ type = "Dimension", name = "ServiceName" }]
+        kpis = [{ type = "Forecast" }]
+        pivots = [
+          { type = "Dimension", name = "ServiceName" },
+          { type = "Dimension", name = "ResourceGroupName" },
+          { type = "Dimension", name = "ResourceLocation" },
+        ]
       }
     }
     resource_group_views = {
@@ -401,4 +405,41 @@ run "rejects_scheduled_action_with_start_after_end" {
   }
 
   expect_failures = [var.cost_management_scheduled_actions]
+}
+
+run "defaults_three_pivots_on_non_table_view" {
+  command = plan
+
+  variables {
+    subscription_views = {
+      "cmviewldoukstst003" = {
+        subscription_id = "/subscriptions/00000000-0000-0000-0000-000000000000"
+        display_name    = "Defaulted pivots"
+      }
+    }
+  }
+
+  assert {
+    condition     = length(azurerm_subscription_cost_management_view.this["cmviewldoukstst003"].pivot) == 3
+    error_message = "A non-Table view with no pivots should get the module's default three (Azure requires exactly three)."
+  }
+}
+
+run "rejects_non_table_view_with_two_pivots" {
+  command = plan
+
+  variables {
+    subscription_views = {
+      "bad" = {
+        subscription_id = "/subscriptions/00000000-0000-0000-0000-000000000000"
+        display_name    = "Two pivots"
+        pivots = [
+          { type = "Dimension", name = "ServiceName" },
+          { type = "Dimension", name = "ResourceGroupName" },
+        ]
+      }
+    }
+  }
+
+  expect_failures = [var.subscription_views]
 }

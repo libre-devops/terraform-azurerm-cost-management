@@ -6,6 +6,17 @@
 # export destination storage), so this module is cheap to run. Budget time_period is ignored after
 # create because Azure normalises the billing period start, which otherwise shows a perpetual diff.
 
+locals {
+  # Azure requires EXACTLY three pivots on any non-Table cost view (caught live: a 400 "Non table
+  # views should have three pivots" for anything else, including zero). When a caller leaves pivots
+  # empty on a non-Table view, fall back to the portal's standard three.
+  default_view_pivots = [
+    { type = "Dimension", name = "ServiceName" },
+    { type = "Dimension", name = "ResourceGroupName" },
+    { type = "Dimension", name = "ResourceLocation" },
+  ]
+}
+
 resource "azurerm_consumption_budget_subscription" "this" {
   for_each = var.subscription_budgets
 
@@ -310,7 +321,7 @@ resource "azurerm_subscription_cost_management_view" "this" {
   }
 
   dynamic "pivot" {
-    for_each = each.value.pivots
+    for_each = length(each.value.pivots) > 0 ? each.value.pivots : (each.value.chart_type == "Table" ? [] : local.default_view_pivots)
 
     content {
       type = pivot.value.type
@@ -370,7 +381,7 @@ resource "azurerm_resource_group_cost_management_view" "this" {
   }
 
   dynamic "pivot" {
-    for_each = each.value.pivots
+    for_each = length(each.value.pivots) > 0 ? each.value.pivots : (each.value.chart_type == "Table" ? [] : local.default_view_pivots)
 
     content {
       type = pivot.value.type

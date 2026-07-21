@@ -404,8 +404,8 @@ variable "resource_group_views" {
   }
 
   validation {
-    condition     = alltrue([for v in values(var.resource_group_views) : length(v.pivots) <= 3])
-    error_message = "A view supports at most 3 pivots."
+    condition     = alltrue([for v in values(var.resource_group_views) : v.chart_type == "Table" ? length(v.pivots) <= 3 : contains([0, 3], length(v.pivots))])
+    error_message = "Azure requires exactly three pivots on a non-Table view: leave pivots empty to get the module's default three (ServiceName, ResourceGroupName, ResourceLocation) or supply exactly three. Table views take up to three."
   }
 }
 
@@ -602,7 +602,7 @@ variable "subscription_views" {
   }
 
   validation {
-    condition     = alltrue([for v in values(var.subscription_views) : length(v.pivots) <= 3])
-    error_message = "A view supports at most 3 pivots."
+    condition     = alltrue([for v in values(var.subscription_views) : v.chart_type == "Table" ? length(v.pivots) <= 3 : contains([0, 3], length(v.pivots))])
+    error_message = "Azure requires exactly three pivots on a non-Table view: leave pivots empty to get the module's default three (ServiceName, ResourceGroupName, ResourceLocation) or supply exactly three. Table views take up to three."
   }
 }

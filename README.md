@@ -38,6 +38,13 @@ scheduled action references a view created in the same call by key (`subscriptio
 otherwise show a perpetual diff. Export recurrence must start in the future when the export is
 created; derive the date from `timestamp()` as the complete example does.
 
+Two live-caught platform rules to know about: the **destination storage account's subscription must
+have the `Microsoft.CostManagementExports` resource provider registered** or export creation fails
+with a 400 (`az provider register --namespace Microsoft.CostManagementExports`, a one-time action),
+and **a non-Table view must carry exactly three pivots**: leave `pivots` empty and the module
+supplies the portal's standard three (ServiceName, ResourceGroupName, ResourceLocation), or set
+exactly three yourself.
+
 ## Usage
 
 ```hcl
