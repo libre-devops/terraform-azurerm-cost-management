@@ -50,10 +50,14 @@ module "rg" {
   resource_groups = [{ name = local.rg_name, location = local.location, tags = module.tags.tags }]
 }
 
-# Private destination storage for the cost exports, composed from the storage module (secure
-# defaults: deny by default network rules with the AzureServices bypass, which is what lets the Cost
-# Management service deliver the export). The account name suffix is hashed from the subscription id:
-# globally unique enough while staying known at plan.
+# Destination storage for the cost exports, composed from the storage module. DISPOSABLE EXAMPLE
+# EXCEPTION (probed live): the azurerm export resources ride an Exports API older than 2023-08-01,
+# and that API cannot deliver to a firewalled account no matter what (the newer firewall-capable flow
+# gives the export a system-assigned identity with a scoped Storage Blob Data Contributor grant, and
+# is not yet surfaced by the provider). So this example account allows public network reach; data
+# access still requires Entra ID or a key. A real deployment keeps the account firewalled and creates
+# the export through the portal or the 2023-08-01+ API until the provider catches up. The account
+# name suffix is hashed from the subscription id: globally unique enough while staying known at plan.
 module "export_storage" {
   source  = "libre-devops/storage-account/azurerm"
   version = "~> 4.0"
@@ -63,7 +67,11 @@ module "export_storage" {
   tags              = module.tags.tags
 
   storage_accounts = {
-    (local.export_sa_name) = {}
+    (local.export_sa_name) = {
+      network_rules = {
+        default_action = "Allow"
+      }
+    }
   }
 }
 

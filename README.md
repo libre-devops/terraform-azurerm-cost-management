@@ -38,12 +38,23 @@ scheduled action references a view created in the same call by key (`subscriptio
 otherwise show a perpetual diff. Export recurrence must start in the future when the export is
 created; derive the date from `timestamp()` as the complete example does.
 
-Two live-caught platform rules to know about: the **destination storage account's subscription must
-have the `Microsoft.CostManagementExports` resource provider registered** or export creation fails
-with a 400 (`az provider register --namespace Microsoft.CostManagementExports`, a one-time action),
-and **a non-Table view must carry exactly three pivots**: leave `pivots` empty and the module
-supplies the portal's standard three (ServiceName, ResourceGroupName, ResourceLocation), or set
-exactly three yourself.
+Three live-caught platform rules to know about (each probed against the real API):
+
+- The **destination storage account's subscription must have the `Microsoft.CostManagementExports`
+  resource provider registered** or export creation fails with a 400
+  (`az provider register --namespace Microsoft.CostManagementExports`, one-time). Propagation into
+  the exports service's authorization cache can take the better part of an hour after registration
+  shows Registered, so a first create attempt shortly after registering may still 400.
+- **A firewalled destination account does not work from Terraform yet.** The azurerm export
+  resources use an Exports API older than 2023-08-01, and only 2023-08-01+ can deliver to an account
+  with `default_action = Deny` (the newer flow gives the export a system-assigned identity with a
+  scoped Storage Blob Data Contributor grant; the AzureServices bypass alone is not honoured by the
+  older API). Until the provider adopts the newer API, either leave the destination account's public
+  network reach on (data access still needs Entra ID or a key, and the complete example documents
+  this as its disposable-example exception) or create firewalled exports outside Terraform.
+- **A non-Table view must carry exactly three pivots**: leave `pivots` empty and the module supplies
+  the portal's standard three (ServiceName, ResourceGroupName, ResourceLocation), or set exactly
+  three yourself.
 
 ## Usage
 
