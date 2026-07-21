@@ -25,12 +25,18 @@ Consumption budgets (subscription and resource group scope) and cost anomaly ale
 
 ## Overview
 
-Cost guardrails in one module: subscription-scoped consumption budgets, resource-group-scoped
-consumption budgets, and cost anomaly alerts, each a `map(object)` keyed by name. Budgets take one or
-more threshold notifications (actual or forecasted) that email people, action groups, or roles, and an
-optional dimension/tag filter to scope the budget. These are **free metadata resources** (no billable
-infrastructure), so the module is cheap to run. `time_period` is ignored after create because Azure
-normalises the billing period start, which would otherwise show a perpetual diff.
+Cost guardrails in one module: consumption budgets at **management group, subscription, and resource
+group** scope, cost anomaly alerts, recurring **cost exports** to a storage container (billing
+account, subscription, and resource group scope), saved **cost views**, and **scheduled actions**
+that email a view on a cadence, each a `map(object)` keyed by name. Budgets take one or more
+threshold notifications (actual or forecasted) that email people, action groups, or roles (emails
+only at management group scope), and an optional dimension/tag filter to scope the budget. A
+scheduled action references a view created in the same call by key (`subscription_view_key` /
+`resource_group_view_key`) or an existing view by `view_id`. These are **free metadata resources**
+(the only billable piece is the export destination storage), so the module is cheap to run.
+`time_period` is ignored after create because Azure normalises the billing period start, which would
+otherwise show a perpetual diff. Export recurrence must start in the future when the export is
+created; derive the date from `timestamp()` as the complete example does.
 
 ## Usage
 
@@ -61,8 +67,11 @@ module "cost_management" {
 
 - [`examples/minimal`](./examples/minimal) - a single resource-group budget (on an rg created by the
   `rg` module) with one actual-spend notification.
-- [`examples/complete`](./examples/complete) - a subscription budget (multiple notifications and a tag
-  filter), a resource-group budget, and a cost anomaly alert.
+- [`examples/complete`](./examples/complete) - budgets at every scope, a cost anomaly alert, cost
+  exports into a private storage container (composed from the `storage-account` module), saved cost
+  views at both scopes, and a scheduled monthly email of the subscription view. The management group
+  budget and billing account export are gated behind variables (the CI principal holds neither
+  management-group nor billing-account permissions); the mocked tests cover both.
 
 ## Developing
 

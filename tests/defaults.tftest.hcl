@@ -134,3 +134,271 @@ run "rejects_invalid_operator" {
 
   expect_failures = [var.subscription_budgets]
 }
+
+run "creates_exports_views_and_scheduled_action" {
+  command = plan
+
+  variables {
+    subscription_exports = {
+      "cmexportsub001" = {
+        subscription_id              = "/subscriptions/00000000-0000-0000-0000-000000000000"
+        storage_container_id         = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-ldo-uks-tst-001/providers/Microsoft.Storage/storageAccounts/stldoukstst001/blobServices/default/containers/cost-exports"
+        recurrence_period_start_date = "2026-08-01T00:00:00Z"
+        recurrence_period_end_date   = "2027-08-01T00:00:00Z"
+      }
+    }
+    resource_group_exports = {
+      "cmexportrg001" = {
+        resource_group_id            = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-ldo-uks-tst-001"
+        storage_container_id         = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-ldo-uks-tst-001/providers/Microsoft.Storage/storageAccounts/stldoukstst001/blobServices/default/containers/cost-exports"
+        recurrence_period_start_date = "2026-08-01T00:00:00Z"
+        recurrence_period_end_date   = "2027-08-01T00:00:00Z"
+        export_type                  = "ActualCost"
+        time_frame                   = "WeekToDate"
+        recurrence_type              = "Weekly"
+      }
+    }
+    billing_account_exports = {
+      "cmexportba001" = {
+        billing_account_id           = "/providers/Microsoft.Billing/billingAccounts/12345678"
+        storage_container_id         = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-ldo-uks-tst-001/providers/Microsoft.Storage/storageAccounts/stldoukstst001/blobServices/default/containers/cost-exports"
+        recurrence_period_start_date = "2026-08-01T00:00:00Z"
+        recurrence_period_end_date   = "2027-08-01T00:00:00Z"
+      }
+    }
+    subscription_views = {
+      "cmviewsub001" = {
+        subscription_id = "/subscriptions/00000000-0000-0000-0000-000000000000"
+        display_name    = "Monthly service cost"
+        dataset = {
+          granularity = "Monthly"
+          groupings   = [{ type = "Dimension", name = "ServiceName" }]
+        }
+        kpis   = [{ type = "Forecast" }]
+        pivots = [{ type = "Dimension", name = "ServiceName" }]
+      }
+    }
+    resource_group_views = {
+      "cmviewrg001" = {
+        resource_group_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-ldo-uks-tst-001"
+        display_name      = "Resource group cost"
+      }
+    }
+    cost_management_scheduled_actions = {
+      "cmsasub001" = {
+        subscription_view_key = "cmviewsub001"
+        display_name          = "Monthly cost email"
+        email_address_sender  = "platform@example.com"
+        email_addresses       = ["finops@example.com"]
+        email_subject         = "Monthly cost report"
+        start_date            = "2026-08-01T00:00:00Z"
+        end_date              = "2027-08-01T00:00:00Z"
+      }
+    }
+  }
+
+  assert {
+    condition     = length(azurerm_subscription_cost_management_export.this) == 1 && length(azurerm_resource_group_cost_management_export.this) == 1 && length(azurerm_billing_account_cost_management_export.this) == 1
+    error_message = "One export of each scope should be created."
+  }
+
+  assert {
+    condition     = azurerm_subscription_cost_management_export.this["cmexportsub001"].recurrence_type == "Monthly" && azurerm_subscription_cost_management_export.this["cmexportsub001"].file_format == "Csv"
+    error_message = "Export recurrence and file format should default to Monthly Csv."
+  }
+
+  assert {
+    condition     = one(azurerm_subscription_cost_management_view.this["cmviewsub001"].dataset).aggregation == toset([{ name = "totalCost", column_name = "Cost" }])
+    error_message = "The view should default to a totalCost aggregation of the Cost column."
+  }
+
+  assert {
+    condition     = length(azurerm_resource_group_cost_management_view.this) == 1
+    error_message = "The resource group view should be created."
+  }
+
+  assert {
+    condition     = azurerm_cost_management_scheduled_action.this["cmsasub001"].frequency == "Monthly"
+    error_message = "Scheduled action frequency should default to Monthly."
+  }
+}
+
+run "creates_management_group_budget" {
+  command = plan
+
+  variables {
+    management_group_budgets = {
+      "conbudg-ldo-mg-tst-001" = {
+        management_group_id = "/providers/Microsoft.Management/managementGroups/mg-ldo-platform"
+        amount              = 5000
+        time_period         = { start_date = "2026-08-01T00:00:00Z" }
+        notifications = {
+          "actual-90" = {
+            operator       = "GreaterThanOrEqualTo"
+            threshold      = 90
+            contact_emails = ["platform@example.com"]
+          }
+        }
+      }
+    }
+  }
+
+  assert {
+    condition     = azurerm_consumption_budget_management_group.this["conbudg-ldo-mg-tst-001"].time_grain == "Monthly"
+    error_message = "Management group budget time_grain should default to Monthly."
+  }
+}
+
+run "rejects_management_group_budget_with_bad_id" {
+  command = plan
+
+  variables {
+    management_group_budgets = {
+      "bad" = {
+        management_group_id = "mg-ldo-platform"
+        amount              = 5000
+        time_period         = { start_date = "2026-08-01T00:00:00Z" }
+        notifications = {
+          "actual-90" = {
+            operator       = "GreaterThanOrEqualTo"
+            threshold      = 90
+            contact_emails = ["platform@example.com"]
+          }
+        }
+      }
+    }
+  }
+
+  expect_failures = [var.management_group_budgets]
+}
+
+run "rejects_export_with_bad_container_id" {
+  command = plan
+
+  variables {
+    subscription_exports = {
+      "bad" = {
+        subscription_id              = "/subscriptions/00000000-0000-0000-0000-000000000000"
+        storage_container_id         = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-ldo-uks-tst-001/providers/Microsoft.Storage/storageAccounts/stldoukstst001"
+        recurrence_period_start_date = "2026-08-01T00:00:00Z"
+        recurrence_period_end_date   = "2027-08-01T00:00:00Z"
+      }
+    }
+  }
+
+  expect_failures = [var.subscription_exports]
+}
+
+run "rejects_export_with_invalid_time_frame" {
+  command = plan
+
+  variables {
+    subscription_exports = {
+      "bad" = {
+        subscription_id              = "/subscriptions/00000000-0000-0000-0000-000000000000"
+        storage_container_id         = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-ldo-uks-tst-001/providers/Microsoft.Storage/storageAccounts/stldoukstst001/blobServices/default/containers/cost-exports"
+        recurrence_period_start_date = "2026-08-01T00:00:00Z"
+        recurrence_period_end_date   = "2027-08-01T00:00:00Z"
+        time_frame                   = "Yearly"
+      }
+    }
+  }
+
+  expect_failures = [var.subscription_exports]
+}
+
+run "rejects_view_with_invalid_chart_type" {
+  command = plan
+
+  variables {
+    subscription_views = {
+      "bad" = {
+        subscription_id = "/subscriptions/00000000-0000-0000-0000-000000000000"
+        display_name    = "Bad chart"
+        chart_type      = "Pie"
+      }
+    }
+  }
+
+  expect_failures = [var.subscription_views]
+}
+
+run "rejects_view_with_too_many_pivots" {
+  command = plan
+
+  variables {
+    subscription_views = {
+      "bad" = {
+        subscription_id = "/subscriptions/00000000-0000-0000-0000-000000000000"
+        display_name    = "Too many pivots"
+        pivots = [
+          { type = "Dimension", name = "ServiceName" },
+          { type = "Dimension", name = "ResourceGroupName" },
+          { type = "Dimension", name = "ResourceLocation" },
+          { type = "TagKey", name = "Environment" },
+        ]
+      }
+    }
+  }
+
+  expect_failures = [var.subscription_views]
+}
+
+run "rejects_scheduled_action_without_view_reference" {
+  command = plan
+
+  variables {
+    cost_management_scheduled_actions = {
+      "bad" = {
+        display_name         = "No view"
+        email_address_sender = "platform@example.com"
+        email_addresses      = ["finops@example.com"]
+        email_subject        = "Report"
+        start_date           = "2026-08-01T00:00:00Z"
+        end_date             = "2027-08-01T00:00:00Z"
+      }
+    }
+  }
+
+  expect_failures = [var.cost_management_scheduled_actions]
+}
+
+run "rejects_scheduled_action_with_unknown_view_key" {
+  command = plan
+
+  variables {
+    cost_management_scheduled_actions = {
+      "bad" = {
+        subscription_view_key = "cmview-does-not-exist"
+        display_name          = "Unknown view"
+        email_address_sender  = "platform@example.com"
+        email_addresses       = ["finops@example.com"]
+        email_subject         = "Report"
+        start_date            = "2026-08-01T00:00:00Z"
+        end_date              = "2027-08-01T00:00:00Z"
+      }
+    }
+  }
+
+  expect_failures = [var.cost_management_scheduled_actions]
+}
+
+run "rejects_scheduled_action_with_start_after_end" {
+  command = plan
+
+  variables {
+    cost_management_scheduled_actions = {
+      "bad" = {
+        view_id              = "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.CostManagement/views/cmviewsub001"
+        display_name         = "Backwards dates"
+        email_address_sender = "platform@example.com"
+        email_addresses      = ["finops@example.com"]
+        email_subject        = "Report"
+        start_date           = "2027-08-01T00:00:00Z"
+        end_date             = "2026-08-01T00:00:00Z"
+      }
+    }
+  }
+
+  expect_failures = [var.cost_management_scheduled_actions]
+}
