@@ -56,6 +56,17 @@ variable "cost_anomaly_alerts" {
     condition     = alltrue([for a in values(var.cost_anomaly_alerts) : length(a.email_addresses) > 0])
     error_message = "Each cost anomaly alert needs at least one email address."
   }
+
+  # azurerm 5 caps display_name at 25 characters and email_subject at 50.
+  validation {
+    condition     = alltrue([for a in values(var.cost_anomaly_alerts) : length(a.display_name) <= 25])
+    error_message = "Each cost anomaly alert display_name must be 25 characters or fewer (azurerm 5's limit)."
+  }
+
+  validation {
+    condition     = alltrue([for a in values(var.cost_anomaly_alerts) : length(a.email_subject) <= 50])
+    error_message = "Each cost anomaly alert email_subject must be 50 characters or fewer (azurerm 5's limit)."
+  }
 }
 
 variable "cost_management_scheduled_actions" {
@@ -105,9 +116,15 @@ variable "cost_management_scheduled_actions" {
     error_message = "Each scheduled action needs at least one email address."
   }
 
+  # azurerm 5 caps display_name at 25 characters and email_subject at 50; the module allowed 70 before.
   validation {
-    condition     = alltrue([for a in values(var.cost_management_scheduled_actions) : length(a.email_subject) <= 70])
-    error_message = "Each scheduled action email_subject must be 70 characters or fewer (the Azure limit)."
+    condition     = alltrue([for a in values(var.cost_management_scheduled_actions) : length(a.display_name) <= 25])
+    error_message = "Each scheduled action display_name must be 25 characters or fewer (azurerm 5's limit)."
+  }
+
+  validation {
+    condition     = alltrue([for a in values(var.cost_management_scheduled_actions) : length(a.email_subject) <= 50])
+    error_message = "Each scheduled action email_subject must be 50 characters or fewer (azurerm 5's limit)."
   }
 
   validation {

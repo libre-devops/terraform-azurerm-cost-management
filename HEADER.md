@@ -42,7 +42,8 @@ Three live-caught platform rules to know about (each probed against the real API
 
 - The **destination storage account's subscription must have the `Microsoft.CostManagementExports`
   resource provider registered** or export creation fails with a 400
-  (`az provider register --namespace Microsoft.CostManagementExports`, one-time). Propagation into
+  (`az provider register --namespace Microsoft.CostManagementExports`, one-time, or list it in the
+  provider's `resource_providers_to_register` as the complete example does). Propagation into
   the exports service's authorization cache can take the better part of an hour after registration
   shows Registered, so a first create attempt shortly after registering may still 400.
 - **A firewalled destination account does not work from Terraform yet.** The azurerm export
@@ -61,7 +62,7 @@ Three live-caught platform rules to know about (each probed against the real API
 ```hcl
 module "cost_management" {
   source  = "libre-devops/cost-management/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   subscription_budgets = {
     "conbudg-ldo-uks-prd-001" = {

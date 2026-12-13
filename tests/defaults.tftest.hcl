@@ -443,3 +443,101 @@ run "rejects_non_table_view_with_two_pivots" {
 
   expect_failures = [var.subscription_views]
 }
+
+# azurerm 5 caps a cost anomaly alert's and a scheduled action's display_name at 25 characters and
+# email_subject at 50, so a longer 4.x value fails the plan with the module's message.
+run "rejects_anomaly_alert_display_name_over_25" {
+  command = plan
+
+  variables {
+    cost_anomaly_alerts = {
+      "bad" = {
+        display_name    = "Subscription cost anomalies"
+        email_subject   = "Cost anomaly detected"
+        email_addresses = ["platform@example.com"]
+      }
+    }
+  }
+
+  expect_failures = [var.cost_anomaly_alerts]
+}
+
+run "rejects_anomaly_alert_email_subject_over_50" {
+  command = plan
+
+  variables {
+    cost_anomaly_alerts = {
+      "bad" = {
+        display_name    = "Anomaly alert"
+        email_subject   = "A cost anomaly was detected on the production subscription"
+        email_addresses = ["platform@example.com"]
+      }
+    }
+  }
+
+  expect_failures = [var.cost_anomaly_alerts]
+}
+
+run "rejects_scheduled_action_display_name_over_25" {
+  command = plan
+
+  variables {
+    cost_management_scheduled_actions = {
+      "bad" = {
+        view_id              = "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.CostManagement/views/cmviewldoukstst001"
+        display_name         = "Monthly cost by service email"
+        email_address_sender = "platform@example.com"
+        email_addresses      = ["finops@example.com"]
+        email_subject        = "Report"
+        start_date           = "2026-08-01T00:00:00Z"
+        end_date             = "2027-08-01T00:00:00Z"
+      }
+    }
+  }
+
+  expect_failures = [var.cost_management_scheduled_actions]
+}
+
+run "rejects_scheduled_action_email_subject_over_50" {
+  command = plan
+
+  variables {
+    cost_management_scheduled_actions = {
+      "bad" = {
+        view_id              = "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.CostManagement/views/cmviewldoukstst001"
+        display_name         = "Monthly cost email"
+        email_address_sender = "platform@example.com"
+        email_addresses      = ["finops@example.com"]
+        email_subject        = "Monthly Azure cost report for the production subscription"
+        start_date           = "2026-08-01T00:00:00Z"
+        end_date             = "2027-08-01T00:00:00Z"
+      }
+    }
+  }
+
+  expect_failures = [var.cost_management_scheduled_actions]
+}
+
+run "accepts_names_at_the_azurerm_5_limits" {
+  command = plan
+
+  variables {
+    cost_anomaly_alerts = {
+      "cmalert-ldo-uks-tst-002" = {
+        display_name    = "Subscription cost anomaly"
+        email_subject   = "Cost anomaly detected on the platform subscription"
+        email_addresses = ["platform@example.com"]
+      }
+    }
+  }
+
+  assert {
+    condition     = azurerm_cost_anomaly_alert.this["cmalert-ldo-uks-tst-002"].display_name == "Subscription cost anomaly"
+    error_message = "A 25 character display_name should be accepted."
+  }
+
+  assert {
+    condition     = length(azurerm_cost_anomaly_alert.this["cmalert-ldo-uks-tst-002"].email_subject) == 50
+    error_message = "A 50 character email_subject should be accepted."
+  }
+}

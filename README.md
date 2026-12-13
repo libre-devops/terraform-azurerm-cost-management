@@ -42,7 +42,8 @@ Three live-caught platform rules to know about (each probed against the real API
 
 - The **destination storage account's subscription must have the `Microsoft.CostManagementExports`
   resource provider registered** or export creation fails with a 400
-  (`az provider register --namespace Microsoft.CostManagementExports`, one-time). Propagation into
+  (`az provider register --namespace Microsoft.CostManagementExports`, one-time, or list it in the
+  provider's `resource_providers_to_register` as the complete example does). Propagation into
   the exports service's authorization cache can take the better part of an hour after registration
   shows Registered, so a first create attempt shortly after registering may still 400.
 - **A firewalled destination account does not work from Terraform yet.** The azurerm export
@@ -61,7 +62,7 @@ Three live-caught platform rules to know about (each probed against the real API
 ```hcl
 module "cost_management" {
   source  = "libre-devops/cost-management/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   subscription_budgets = {
     "conbudg-ldo-uks-prd-001" = {
@@ -132,15 +133,15 @@ The Requirements, Providers, Inputs, Outputs, and Resources below are generated 
 ## Requirements
 
 | Name | Version |
-|------|---------|
-| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.9.0, < 2.0.0 |
-| <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) | >= 4.0.0, < 5.0.0 |
+| ---- | ------- |
+| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.17.0, < 2.0.0 |
+| <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) | >= 5.0.0, < 6.0.0 |
 
 ## Providers
 
 | Name | Version |
-|------|---------|
-| <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) | >= 4.0.0, < 5.0.0 |
+| ---- | ------- |
+| <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) | >= 5.0.0, < 6.0.0 |
 
 ## Modules
 
@@ -149,7 +150,7 @@ No modules.
 ## Resources
 
 | Name | Type |
-|------|------|
+| ---- | ---- |
 | [azurerm_billing_account_cost_management_export.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/billing_account_cost_management_export) | resource |
 | [azurerm_consumption_budget_management_group.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/consumption_budget_management_group) | resource |
 | [azurerm_consumption_budget_resource_group.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/consumption_budget_resource_group) | resource |
@@ -164,7 +165,7 @@ No modules.
 ## Inputs
 
 | Name | Description | Type | Default | Required |
-|------|-------------|------|---------|:--------:|
+| ---- | ----------- | ---- | ------- | :------: |
 | <a name="input_billing_account_exports"></a> [billing\_account\_exports](#input\_billing\_account\_exports) | Billing-account-scoped cost exports, keyed by export name. Writes a recurring CSV of cost data to a storage container (storage\_container\_id is the container resource id). Needs billing-account permissions (Enterprise Agreement or Microsoft Customer Agreement), so most CI principals cannot apply it; gate it accordingly. | <pre>map(object({<br/>    billing_account_id           = string<br/>    storage_container_id         = string<br/>    root_folder_path             = optional(string, "cost-exports")<br/>    recurrence_type              = optional(string, "Monthly")<br/>    recurrence_period_start_date = string<br/>    recurrence_period_end_date   = string<br/>    active                       = optional(bool, true)<br/>    file_format                  = optional(string, "Csv")<br/>    export_type                  = optional(string, "Usage")<br/>    time_frame                   = optional(string, "MonthToDate")<br/>  }))</pre> | `{}` | no |
 | <a name="input_cost_anomaly_alerts"></a> [cost\_anomaly\_alerts](#input\_cost\_anomaly\_alerts) | Cost anomaly alerts, keyed by alert name. Sends an email when Azure detects anomalous spend. subscription\_id (full subscription resource id) is optional and defaults to the provider's subscription scope. | <pre>map(object({<br/>    display_name       = string<br/>    email_addresses    = list(string)<br/>    email_subject      = string<br/>    subscription_id    = optional(string)<br/>    message            = optional(string)<br/>    notification_email = optional(string)<br/>  }))</pre> | `{}` | no |
 | <a name="input_cost_management_scheduled_actions"></a> [cost\_management\_scheduled\_actions](#input\_cost\_management\_scheduled\_actions) | Scheduled emails of a saved cost view, keyed by action name. Each action references exactly one view: subscription\_view\_key or resource\_group\_view\_key for a view created in this call, or view\_id for an existing view. start\_date and end\_date are RFC3339 timestamps. | <pre>map(object({<br/>    view_id                 = optional(string)<br/>    subscription_view_key   = optional(string)<br/>    resource_group_view_key = optional(string)<br/><br/>    display_name         = string<br/>    email_address_sender = string<br/>    email_addresses      = list(string)<br/>    email_subject        = string<br/>    message              = optional(string)<br/>    frequency            = optional(string, "Monthly")<br/>    start_date           = string<br/>    end_date             = string<br/>    day_of_month         = optional(number)<br/>    days_of_week         = optional(list(string), [])<br/>    hour_of_day          = optional(number)<br/>    weeks_of_month       = optional(list(string), [])<br/>  }))</pre> | `{}` | no |
@@ -179,7 +180,7 @@ No modules.
 ## Outputs
 
 | Name | Description |
-|------|-------------|
+| ---- | ----------- |
 | <a name="output_billing_account_export_ids"></a> [billing\_account\_export\_ids](#output\_billing\_account\_export\_ids) | Map of billing account export name to its id. |
 | <a name="output_cost_anomaly_alert_ids"></a> [cost\_anomaly\_alert\_ids](#output\_cost\_anomaly\_alert\_ids) | Map of cost anomaly alert name to its id. |
 | <a name="output_cost_anomaly_alerts"></a> [cost\_anomaly\_alerts](#output\_cost\_anomaly\_alerts) | The full azurerm\_cost\_anomaly\_alert resources, keyed by name. |
